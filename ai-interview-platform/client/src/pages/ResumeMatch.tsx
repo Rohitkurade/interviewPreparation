@@ -14,6 +14,11 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import DescriptionIcon from "@mui/icons-material/Description";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
+import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
+import AddCircleRoundedIcon from "@mui/icons-material/AddCircleRounded";
+import FitnessCenterRoundedIcon from "@mui/icons-material/FitnessCenterRounded";
+import LightbulbRoundedIcon from "@mui/icons-material/LightbulbRounded";
+import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import api from "../services/api";
 
 interface ResumeAnalysis {
@@ -65,14 +70,10 @@ interface MatchResult {
   };
 }
 
-
 const ResumeMatch = () => {
   const [file, setFile] = useState<File | null>(null);
-
   const [resumeId, setResumeId] = useState<number | null>(null);
-
-  const [analysis, setAnalysis] =
-    useState<ResumeAnalysis | null>(null);
+  const [analysis, setAnalysis] = useState<ResumeAnalysis | null>(null);
 
   const [uploading, setUploading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -82,25 +83,16 @@ const ResumeMatch = () => {
   const [company, setCompany] = useState("");
   const [jobDescription, setJobDescription] = useState("");
 
-  const [jobDescriptionId, setJobDescriptionId] =
-  useState<number | null>(null);
-
+  const [jobDescriptionId, setJobDescriptionId] = useState<number | null>(null);
   const [jobAnalysis, setJobAnalysis] =
-  useState<JobDescriptionAnalysis | null>(null);
+    useState<JobDescriptionAnalysis | null>(null);
 
   const [savingJD, setSavingJD] = useState(false);
   const [analyzingJD, setAnalyzingJD] = useState(false);
-  const [matchResult, setMatchResult] =
-  useState<MatchResult | null>(null);
-
+  const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
   const [matching, setMatching] = useState(false);
 
-
-
-
-  const handleFileChange = (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
 
     if (!selectedFile) return;
@@ -135,38 +127,24 @@ const ResumeMatch = () => {
       setError("");
       setAnalysis(null);
 
-      // -----------------------------
       // STEP 1: Upload Resume
-      // -----------------------------
-
       setUploading(true);
 
       const formData = new FormData();
-
       formData.append("resume", file);
 
-      const uploadResponse = await api.post(
-        "/resume/upload",
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
+      const uploadResponse = await api.post("/resume/upload", formData, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+          "Content-Type": "multipart/form-data",
+        },
+      });
 
-      const uploadedResumeId =
-        uploadResponse.data.resumeId;
-
+      const uploadedResumeId = uploadResponse.data.resumeId;
       setResumeId(uploadedResumeId);
-
       setUploading(false);
 
-      // -----------------------------
       // STEP 2: Analyze Resume
-      // -----------------------------
-
       setAnalyzing(true);
 
       const analysisResponse = await api.post(
@@ -179,10 +157,7 @@ const ResumeMatch = () => {
         }
       );
 
-      setAnalysis(
-        analysisResponse.data.analysis
-      );
-
+      setAnalysis(analysisResponse.data.analysis);
       setAnalyzing(false);
     } catch (err: any) {
       console.error("Resume analysis error:", err);
@@ -191,201 +166,160 @@ const ResumeMatch = () => {
       setAnalyzing(false);
 
       setError(
-        err.response?.data?.message ||
-          "Failed to upload or analyze resume."
+        err.response?.data?.message || "Failed to upload or analyze resume."
       );
     }
   };
 
   const handleAnalyzeJobDescription = async () => {
-  if (jobDescription.trim().length < 50) {
-    setError(
-      "Job description must contain at least 50 characters."
-    );
-    return;
-  }
+    if (jobDescription.trim().length < 50) {
+      setError("Job description must contain at least 50 characters.");
+      return;
+    }
 
-  try {
-    setError("");
-    setJobAnalysis(null);
-    setJobDescriptionId(null);
+    try {
+      setError("");
+      setJobAnalysis(null);
+      setJobDescriptionId(null);
 
-    // -----------------------------
-    // STEP 1: Save Job Description
-    // -----------------------------
+      // STEP 1: Save Job Description
+      setSavingJD(true);
 
-    setSavingJD(true);
-
-    const response = await api.post(
-      "/job-descriptions",
-      {
-        title: jobTitle,
-        company,
-        description: jobDescription,
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
+      const response = await api.post(
+        "/job-descriptions",
+        {
+          title: jobTitle,
+          company,
+          description: jobDescription,
         },
-      }
-    );
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        }
+      );
 
-    const savedJobDescriptionId =
-      response.data.jobDescription.id;
+      const savedJobDescriptionId = response.data.jobDescription.id;
+      setJobDescriptionId(savedJobDescriptionId);
+      setSavingJD(false);
 
-    setJobDescriptionId(savedJobDescriptionId);
+      // STEP 2: Analyze Job Description
+      setAnalyzingJD(true);
 
-    setSavingJD(false);
+      const analysisResponse = await api.post(
+        `/job-descriptions/${savedJobDescriptionId}/analyze`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        }
+      );
 
-    // -----------------------------
-    // STEP 2: Analyze Job Description
-    // -----------------------------
+      setJobAnalysis(analysisResponse.data.analysis);
+      setAnalyzingJD(false);
+    } catch (err: any) {
+      console.error("Job description analysis error:", err);
 
-    setAnalyzingJD(true);
+      setSavingJD(false);
+      setAnalyzingJD(false);
 
-    const analysisResponse = await api.post(
-      `/job-descriptions/${savedJobDescriptionId}/analyze`,
-      {},
-      {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      }
-    );
+      setError(
+        err.response?.data?.message ||
+          "Failed to save or analyze job description."
+      );
+    }
+  };
 
-    setJobAnalysis(
-      analysisResponse.data.analysis
-    );
+  const handleMatchResumeWithJob = async () => {
+    if (!resumeId) {
+      setError("Please analyze your resume first.");
+      return;
+    }
 
-    setAnalyzingJD(false);
-  } catch (err: any) {
-    console.error(
-      "Job description analysis error:",
-      err
-    );
+    if (!jobDescriptionId) {
+      setError("Please analyze the job description first.");
+      return;
+    }
 
-    setSavingJD(false);
-    setAnalyzingJD(false);
+    try {
+      setError("");
+      setMatchResult(null);
+      setMatching(true);
 
-    setError(
-      err.response?.data?.message ||
-        "Failed to save or analyze job description."
-    );
-  }
-};
+      const response = await api.post(
+        `/matches/resume/${resumeId}/job-description/${jobDescriptionId}`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        }
+      );
 
-    const handleMatchResumeWithJob = async () => {
-  if (!resumeId) {
-    setError("Please analyze your resume first.");
-    return;
-  }
+      setMatchResult(response.data.match);
+    } catch (err: any) {
+      console.error("Resume match error:", err);
 
-  if (!jobDescriptionId) {
-    setError(
-      "Please analyze the job description first."
-    );
-    return;
-  }
-
-  try {
-    setError("");
-    setMatchResult(null);
-    setMatching(true);
-
-    const response = await api.post(
-      `/matches/resume/${resumeId}/job-description/${jobDescriptionId}`,
-      {},
-      {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      }
-    );
-
-    setMatchResult(response.data.match);
-  } catch (err: any) {
-    console.error("Resume match error:", err);
-
-    setError(
-      err.response?.data?.message ||
-        "Failed to match resume with job description."
-    );
-  } finally {
-    setMatching(false);
-  }
-};
-
+      setError(
+        err.response?.data?.message ||
+          "Failed to match resume with job description."
+      );
+    } finally {
+      setMatching(false);
+    }
+  };
 
   const isProcessing = uploading || analyzing;
 
   return (
-    <Container maxWidth="md" sx={{ py: 5 }}>
+    <Container maxWidth="md" className="page-shell">
       {/* Header */}
       <Box sx={{ mb: 4 }}>
-        <Typography
-          variant="h4"
-          sx={{ fontWeight: 700 }}
-          gutterBottom
-        >
-          Resume & Job Match
-        </Typography>
-
-        <Typography color="text.secondary">
-          Upload your resume and use AI to analyze your
-          skills and match them with a job description.
+        <Typography className="eyebrow">AI Career Alignment</Typography>
+        <Typography className="page-title">Resume &amp; Job Match</Typography>
+        <Typography className="page-subtitle">
+          Upload your resume and compare it against a target job description to
+          uncover matching skills and gaps.
         </Typography>
       </Box>
 
       {/* Upload Card */}
-      <Card
-        sx={{
-          borderRadius: 3,
-          border: "1px solid",
-          borderColor: "divider",
-          boxShadow: "none",
-        }}
-      >
-        <CardContent sx={{ p: 4 }}>
-          <Box
-            sx={{
-              border: "2px dashed",
-              borderColor: "primary.main",
-              borderRadius: 3,
-              p: 6,
-              textAlign: "center",
-              backgroundColor: "action.hover",
-            }}
-          >
-            <UploadFileIcon
+      <Card>
+        <CardContent>
+          <Box className="upload-dropzone">
+            <Box
               sx={{
-                fontSize: 55,
-                color: "primary.main",
-                mb: 2,
+                width: 64,
+                height: 64,
+                borderRadius: "18px",
+                margin: "0 auto 16px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "var(--primary-soft)",
+                color: "var(--primary)",
               }}
-            />
-
-            <Typography
-              variant="h6"
-              sx={{ fontWeight: 600 }}
             >
+              <UploadFileIcon sx={{ fontSize: 34 }} />
+            </Box>
+
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>
               Upload your resume
             </Typography>
 
-            <Typography
-              color="text.secondary"
-              sx={{ mt: 1, mb: 3 }}
-            >
+            <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>
               PDF format only · Maximum size 5 MB
             </Typography>
 
             <Button
               variant="contained"
               component="label"
+              className="gradient-cta-btn"
               startIcon={<UploadFileIcon />}
               disabled={isProcessing}
             >
               Choose Resume
-
               <input
                 type="file"
                 hidden
@@ -397,11 +331,7 @@ const ResumeMatch = () => {
 
           {/* Error */}
           {error && (
-            <Alert
-              severity="error"
-              icon={<ErrorIcon />}
-              sx={{ mt: 3 }}
-            >
+            <Alert severity="error" icon={<ErrorIcon />} sx={{ mt: 3 }}>
               {error}
             </Alert>
           )}
@@ -409,14 +339,8 @@ const ResumeMatch = () => {
           {/* Selected File */}
           {file && !error && (
             <Box sx={{ mt: 3 }}>
-              <Alert
-                severity="success"
-                icon={<DescriptionIcon />}
-              >
-                <Typography sx={{ fontWeight: 600 }}>
-                  {file.name}
-                </Typography>
-
+              <Alert severity="success" icon={<DescriptionIcon />}>
+                <Typography sx={{ fontWeight: 700 }}>{file.name}</Typography>
                 <Typography variant="body2">
                   {(file.size / 1024 / 1024).toFixed(2)} MB
                 </Typography>
@@ -426,6 +350,7 @@ const ResumeMatch = () => {
                 fullWidth
                 variant="contained"
                 size="large"
+                className="gradient-cta-btn"
                 sx={{ mt: 2 }}
                 onClick={handleAnalyzeResume}
                 disabled={isProcessing}
@@ -452,17 +377,13 @@ const ResumeMatch = () => {
                   : "AI is analyzing your resume..."}
               </Typography>
 
-              <LinearProgress />
+              <LinearProgress sx={{ borderRadius: 999, height: 7 }} />
             </Box>
           )}
 
           {/* Success */}
           {analysis && (
-            <Alert
-              severity="success"
-              icon={<CheckCircleIcon />}
-              sx={{ mt: 3 }}
-            >
+            <Alert severity="success" icon={<CheckCircleIcon />} sx={{ mt: 3 }}>
               Resume analyzed successfully.
               {resumeId && ` Resume ID: ${resumeId}`}
             </Alert>
@@ -472,711 +393,541 @@ const ResumeMatch = () => {
 
       {/* Analysis Preview */}
       {analysis && (
-        <Card
-          sx={{
-            mt: 4,
-            borderRadius: 3,
-            border: "1px solid",
-            borderColor: "divider",
-            boxShadow: "none",
-          }}
-        >
-          <CardContent sx={{ p: 4 }}>
-            <Typography
-              variant="h5"
-              sx={{ fontWeight: 700 }}
-              gutterBottom
-            >
+        <Card sx={{ mt: 3.5 }}>
+          <CardContent>
+            <Typography variant="h5" sx={{ fontWeight: 700 }} gutterBottom>
               AI Resume Analysis
             </Typography>
 
-            <Typography
-              color="text.secondary"
-              sx={{ mb: 3 }}
-            >
+            <Typography color="text.secondary" sx={{ mb: 3, lineHeight: 1.7 }}>
               {analysis.summary}
             </Typography>
 
-            <Typography
-              variant="h6"
-              sx={{ fontWeight: 600 }}
-            >
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5 }}>
               Skills
             </Typography>
 
-            <Typography
-              color="text.secondary"
-              sx={{ mt: 1 }}
-            >
-              {analysis.skills.join(", ")}
-            </Typography>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              {analysis.skills.map((skill, idx) => (
+                <span key={idx} className="skill-tag skill-tag-primary">
+                  {skill}
+                </span>
+              ))}
+            </Box>
 
-            <Typography
-              variant="h6"
-              sx={{ fontWeight: 600, mt: 3 }}
-            >
+            <Typography variant="h6" sx={{ fontWeight: 700, mt: 3.5, mb: 1 }}>
               Strengths
             </Typography>
 
-            <Box component="ul" sx={{ mt: 1 }}>
-              {analysis.strengths.map(
-                (strength, index) => (
-                  <li key={index}>
-                    <Typography>
-                      {strength}
-                    </Typography>
-                  </li>
-                )
-              )}
-            </Box>
-
-            <Typography
-              variant="h6"
-              sx={{ fontWeight: 600, mt: 3 }}
-            >
-              Improvements
-            </Typography>
-
-            <Box component="ul" sx={{ mt: 1 }}>
-              {analysis.improvements.map(
-                (improvement, index) => (
-                  <li key={index}>
-                    <Typography>
-                      {improvement}
-                    </Typography>
-                  </li>
-                )
-              )}
-            </Box>
-          </CardContent>
-        </Card>
-    )}
-        {/* Job Description Section */}
-        <Card
-  sx={{
-    mt: 4,
-    borderRadius: 3,
-    border: "1px solid",
-    borderColor: "divider",
-    boxShadow: "none",
-  }}
->
-  <CardContent sx={{ p: 4 }}>
-    <Typography
-      variant="h5"
-      sx={{ fontWeight: 700 }}
-      gutterBottom
-    >
-      Job Description
-    </Typography>
-
-    <Typography
-      color="text.secondary"
-      sx={{ mb: 3 }}
-    >
-      Paste the job description you want to compare
-      against your resume.
-    </Typography>
-
-    <Box
-      sx={{
-        display: "grid",
-        gridTemplateColumns: {
-          xs: "1fr",
-          sm: "1fr 1fr",
-        },
-        gap: 2,
-        mb: 2,
-      }}
-    >
-      <TextField
-        label="Job Title"
-        placeholder="e.g. Frontend Developer"
-        value={jobTitle}
-        onChange={(e) =>
-          setJobTitle(e.target.value)
-        }
-        fullWidth
-      />
-
-      <TextField
-        label="Company"
-        placeholder="e.g. Google"
-        value={company}
-        onChange={(e) =>
-          setCompany(e.target.value)
-        }
-        fullWidth
-      />
-    </Box>
-
-    <TextField
-      label="Job Description"
-      placeholder="Paste the complete job description here..."
-      value={jobDescription}
-      onChange={(e) =>
-        setJobDescription(e.target.value)
-      }
-      fullWidth
-      multiline
-      minRows={8}
-    />
-
-    <Button
-      fullWidth
-      variant="contained"
-      size="large"
-      sx={{ mt: 2 }}
-      onClick={handleAnalyzeJobDescription}
-      disabled={
-        savingJD ||
-        analyzingJD ||
-        jobDescription.trim().length < 50
-      }
-    >
-      {savingJD
-        ? "Saving Job Description..."
-        : analyzingJD
-        ? "AI Analyzing Job Description..."
-        : "Analyze Job Description with AI"}
-    </Button>
-
-    {(savingJD || analyzingJD) && (
-      <Box sx={{ mt: 3 }}>
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{ mb: 1 }}
-        >
-          {savingJD
-            ? "Saving job description..."
-            : "AI is analyzing the job description..."}
-        </Typography>
-
-        <LinearProgress />
-      </Box>
-    )}
-
-    {jobAnalysis && (
-      <Alert
-        severity="success"
-        icon={<CheckCircleIcon />}
-        sx={{ mt: 3 }}
-      >
-        Job description analyzed successfully.
-        {jobDescriptionId &&
-          ` Job Description ID: ${jobDescriptionId}`}
-      </Alert>
-    )}
-  </CardContent>
-</Card>
-
-{/* JD Analysis Preview */}
-{jobAnalysis && (
-  <Card
-    sx={{
-      mt: 4,
-      borderRadius: 3,
-      border: "1px solid",
-      borderColor: "divider",
-      boxShadow: "none",
-    }}
-  >
-    <CardContent sx={{ p: 4 }}>
-      <Typography
-        variant="h5"
-        sx={{ fontWeight: 700 }}
-        gutterBottom
-      >
-        AI Job Description Analysis
-      </Typography>
-
-      <Typography
-        variant="h6"
-        sx={{ fontWeight: 600, mt: 3 }}
-      >
-        Required Skills
-      </Typography>
-
-      <Typography
-        color="text.secondary"
-        sx={{ mt: 1 }}
-      >
-        {jobAnalysis.requiredSkills.join(", ")}
-      </Typography>
-
-      <Typography
-        variant="h6"
-        sx={{ fontWeight: 600, mt: 3 }}
-      >
-        Technical Skills
-      </Typography>
-
-      <Typography
-        color="text.secondary"
-        sx={{ mt: 1 }}
-      >
-        {jobAnalysis.technicalSkills.join(", ")}
-      </Typography>
-
-      <Typography
-        variant="h6"
-        sx={{ fontWeight: 600, mt: 3 }}
-      >
-        Soft Skills
-      </Typography>
-
-      <Typography
-        color="text.secondary"
-        sx={{ mt: 1 }}
-      >
-        {jobAnalysis.softSkills.join(", ")}
-      </Typography>
-
-      <Typography
-        variant="h6"
-        sx={{ fontWeight: 600, mt: 3 }}
-      >
-        Responsibilities
-      </Typography>
-
-      <Box component="ul" sx={{ mt: 1 }}>
-        {jobAnalysis.responsibilities.map(
-          (responsibility, index) => (
-            <li key={index}>
-              <Typography>
-                {responsibility}
-              </Typography>
-            </li>
-          )
-        )}
-      </Box>
-    </CardContent>
-  </Card>
-)}
-
-{/* Resume ↔ Job Match */}
-{resumeId && jobDescriptionId && (
-  <Card
-    sx={{
-      mt: 4,
-      borderRadius: 3,
-      border: "1px solid",
-      borderColor: "divider",
-      boxShadow: "none",
-    }}
-  >
-    <CardContent sx={{ p: 4 }}>
-      <Typography
-        variant="h5"
-        sx={{ fontWeight: 700 }}
-        gutterBottom
-      >
-        Resume ↔ Job Match
-      </Typography>
-
-      <Typography
-        color="text.secondary"
-        sx={{ mb: 3 }}
-      >
-        Compare your resume against this job description
-        using AI.
-      </Typography>
-
-      <Button
-        fullWidth
-        variant="contained"
-        size="large"
-        onClick={handleMatchResumeWithJob}
-        disabled={matching}
-      >
-        {matching
-          ? "AI Matching Resume..."
-          : "Match Resume with Job"}
-      </Button>
-
-      {matching && (
-        <Box sx={{ mt: 3 }}>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ mb: 1 }}
-          >
-            AI is comparing your resume with the job
-            requirements...
-          </Typography>
-
-          <LinearProgress />
-        </Box>
-      )}
-
-      {matchResult && (
-        <Alert
-          severity="success"
-          icon={<CheckCircleIcon />}
-          sx={{ mt: 3 }}
-        >
-          Resume and job description matched successfully.
-        </Alert>
-      )}
-    </CardContent>
-  </Card>)}
-
-  {/* Match Dashboard */}
-{matchResult && (
-  <Box sx={{ mt: 4 }}>
-
-    {/* Match Score */}
-    <Card
-      sx={{
-        borderRadius: 3,
-        border: "1px solid",
-        borderColor: "divider",
-        boxShadow: "none",
-      }}
-    >
-      <CardContent sx={{ p: 4, textAlign: "center" }}>
-        <Typography
-          variant="h5"
-          sx={{ fontWeight: 700 }}
-          gutterBottom
-        >
-          Resume Match Score
-        </Typography>
-
-        <Typography
-          color="text.secondary"
-          sx={{ mb: 3 }}
-        >
-          How closely your resume matches the job requirements
-        </Typography>
-
-        <Box
-          sx={{
-            width: 180,
-            height: 180,
-            borderRadius: "50%",
-            margin: "0 auto",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: `conic-gradient(
-              #1976d2 ${matchResult.matchScore}%,
-              rgba(128,128,128,0.2) ${matchResult.matchScore}% 100%
-            )`,
-          }}
-        >
-          <Box
-            sx={{
-              width: 145,
-              height: 145,
-              borderRadius: "50%",
-              backgroundColor: "background.paper",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography
-              variant="h3"
-              sx={{
-                fontWeight: 800,
-                color: "primary.main",
-              }}
-            >
-              {matchResult.matchScore}%
-            </Typography>
-
-            <Typography
-              variant="body2"
-              color="text.secondary"
-            >
-              Match
-            </Typography>
-          </Box>
-        </Box>
-
-        <Typography
-          sx={{
-            mt: 3,
-            fontWeight: 600,
-          }}
-        >
-          {matchResult.analysis.summary}
-        </Typography>
-      </CardContent>
-    </Card>
-
-    {/* Matched + Missing Skills */}
-    <Box
-      sx={{
-        display: "grid",
-        gridTemplateColumns: {
-          xs: "1fr",
-          md: "1fr 1fr",
-        },
-        gap: 3,
-        mt: 3,
-      }}
-    >
-
-      {/* Matched Skills */}
-      <Card
-        sx={{
-          borderRadius: 3,
-          border: "1px solid",
-          borderColor: "divider",
-          boxShadow: "none",
-        }}
-      >
-        <CardContent sx={{ p: 4 }}>
-          <Typography
-            variant="h6"
-            sx={{ fontWeight: 700 }}
-            gutterBottom
-          >
-            🟢 Matched Skills
-          </Typography>
-
-          {matchResult.matchedSkills.length > 0 ? (
-            <Box
-              sx={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 1,
-                mt: 2,
-              }}
-            >
-              {matchResult.matchedSkills.map(
-                (skill, index) => (
-                  <Box
-                    key={index}
-                    sx={{
-                      px: 1.5,
-                      py: 0.7,
-                      borderRadius: 2,
-                      backgroundColor:
-                        "rgba(46, 125, 50, 0.12)",
-                      color: "success.main",
-                      fontSize: "0.9rem",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {skill}
-                  </Box>
-                )
-              )}
-            </Box>
-          ) : (
-            <Typography color="text.secondary">
-              No matched skills found.
-            </Typography>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Missing Skills */}
-      <Card
-        sx={{
-          borderRadius: 3,
-          border: "1px solid",
-          borderColor: "divider",
-          boxShadow: "none",
-        }}
-      >
-        <CardContent sx={{ p: 4 }}>
-          <Typography
-            variant="h6"
-            sx={{ fontWeight: 700 }}
-            gutterBottom
-          >
-            🔴 Missing Skills
-          </Typography>
-
-          {matchResult.missingSkills.length > 0 ? (
-            <Box
-              sx={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 1,
-                mt: 2,
-              }}
-            >
-              {matchResult.missingSkills.map(
-                (skill, index) => (
-                  <Box
-                    key={index}
-                    sx={{
-                      px: 1.5,
-                      py: 0.7,
-                      borderRadius: 2,
-                      backgroundColor:
-                        "rgba(211, 47, 47, 0.12)",
-                      color: "error.main",
-                      fontSize: "0.9rem",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {skill}
-                  </Box>
-                )
-              )}
-            </Box>
-          ) : (
-            <Typography color="text.secondary">
-              No missing skills. 🎉
-            </Typography>
-          )}
-        </CardContent>
-      </Card>
-    </Box>
-
-    {/* Additional Skills */}
-    <Card
-      sx={{
-        mt: 3,
-        borderRadius: 3,
-        border: "1px solid",
-        borderColor: "divider",
-        boxShadow: "none",
-      }}
-    >
-      <CardContent sx={{ p: 4 }}>
-        <Typography
-          variant="h6"
-          sx={{ fontWeight: 700 }}
-          gutterBottom
-        >
-          🔵 Additional Skills
-        </Typography>
-
-        <Typography
-          color="text.secondary"
-          sx={{ mb: 2 }}
-        >
-          Relevant skills in your resume that are not
-          explicitly required by this job description.
-        </Typography>
-
-        {matchResult.additionalSkills.length > 0 ? (
-          <Box
-            sx={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 1,
-            }}
-          >
-            {matchResult.additionalSkills.map(
-              (skill, index) => (
-                <Box
-                  key={index}
-                  sx={{
-                    px: 1.5,
-                    py: 0.7,
-                    borderRadius: 2,
-                    backgroundColor:
-                      "rgba(25, 118, 210, 0.12)",
-                    color: "primary.main",
-                    fontSize: "0.9rem",
-                    fontWeight: 600,
-                  }}
-                >
-                  {skill}
-                </Box>
-              )
-            )}
-          </Box>
-        ) : (
-          <Typography color="text.secondary">
-            No additional skills identified.
-          </Typography>
-        )}
-      </CardContent>
-    </Card>
-
-    {/* Strengths + Gaps */}
-    <Box
-      sx={{
-        display: "grid",
-        gridTemplateColumns: {
-          xs: "1fr",
-          md: "1fr 1fr",
-        },
-        gap: 3,
-        mt: 3,
-      }}
-    >
-
-      {/* Strengths */}
-      <Card
-        sx={{
-          borderRadius: 3,
-          border: "1px solid",
-          borderColor: "divider",
-          boxShadow: "none",
-        }}
-      >
-        <CardContent sx={{ p: 4 }}>
-          <Typography
-            variant="h6"
-            sx={{ fontWeight: 700 }}
-            gutterBottom
-          >
-            💪 Strengths
-          </Typography>
-
-          <Box component="ul" sx={{ mt: 2, pl: 2.5 }}>
-            {matchResult.analysis.strengths.map(
-              (strength, index) => (
+            <Box component="ul" sx={{ mt: 1, pl: 2.5 }}>
+              {analysis.strengths.map((strength, index) => (
                 <li key={index}>
-                  <Typography sx={{ mb: 1 }}>
+                  <Typography sx={{ mb: 0.7, color: "text.secondary" }}>
                     {strength}
                   </Typography>
                 </li>
-              )
-            )}
-          </Box>
-        </CardContent>
-      </Card>
+              ))}
+            </Box>
 
-      {/* Gaps */}
-      <Card
-        sx={{
-          borderRadius: 3,
-          border: "1px solid",
-          borderColor: "divider",
-          boxShadow: "none",
-        }}
-      >
-        <CardContent sx={{ p: 4 }}>
-          <Typography
-            variant="h6"
-            sx={{ fontWeight: 700 }}
-            gutterBottom
-          >
-            ⚠️ Areas to Improve
-          </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, mt: 3, mb: 1 }}>
+              Improvements
+            </Typography>
 
-          <Box component="ul" sx={{ mt: 2, pl: 2.5 }}>
-            {matchResult.analysis.gaps.map(
-              (gap, index) => (
+            <Box component="ul" sx={{ mt: 1, pl: 2.5, mb: 0 }}>
+              {analysis.improvements.map((improvement, index) => (
                 <li key={index}>
-                  <Typography sx={{ mb: 1 }}>
-                    {gap}
+                  <Typography sx={{ mb: 0.7, color: "text.secondary" }}>
+                    {improvement}
                   </Typography>
                 </li>
-              )
-            )}
+              ))}
+            </Box>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Job Description Section */}
+      <Card sx={{ mt: 3.5 }}>
+        <CardContent>
+          <Typography variant="h5" sx={{ fontWeight: 700 }} gutterBottom>
+            Job Description
+          </Typography>
+
+          <Typography color="text.secondary" sx={{ mb: 3 }}>
+            Paste the job description you want to compare against your resume.
+          </Typography>
+
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "1fr 1fr",
+              },
+              gap: 2,
+              mb: 2,
+            }}
+          >
+            <TextField
+              label="Job Title"
+              placeholder="e.g. Frontend Developer"
+              value={jobTitle}
+              onChange={(e) => setJobTitle(e.target.value)}
+              fullWidth
+            />
+
+            <TextField
+              label="Company"
+              placeholder="e.g. Google"
+              value={company}
+              onChange={(e) => setCompany(e.target.value)}
+              fullWidth
+            />
           </Box>
+
+          <TextField
+            label="Job Description"
+            placeholder="Paste the complete job description here..."
+            value={jobDescription}
+            onChange={(e) => setJobDescription(e.target.value)}
+            fullWidth
+            multiline
+            minRows={8}
+          />
+
+          <Button
+            fullWidth
+            variant="contained"
+            size="large"
+            className="gradient-cta-btn"
+            sx={{ mt: 2.5 }}
+            onClick={handleAnalyzeJobDescription}
+            disabled={
+              savingJD || analyzingJD || jobDescription.trim().length < 50
+            }
+          >
+            {savingJD
+              ? "Saving Job Description..."
+              : analyzingJD
+              ? "AI Analyzing Job Description..."
+              : "Analyze Job Description with AI"}
+          </Button>
+
+          {(savingJD || analyzingJD) && (
+            <Box sx={{ mt: 3 }}>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ mb: 1 }}
+              >
+                {savingJD
+                  ? "Saving job description..."
+                  : "AI is analyzing the job description..."}
+              </Typography>
+
+              <LinearProgress sx={{ borderRadius: 999, height: 7 }} />
+            </Box>
+          )}
+
+          {jobAnalysis && (
+            <Alert severity="success" icon={<CheckCircleIcon />} sx={{ mt: 3 }}>
+              Job description analyzed successfully.
+              {jobDescriptionId && ` Job Description ID: ${jobDescriptionId}`}
+            </Alert>
+          )}
         </CardContent>
       </Card>
-    </Box>
 
-  </Box>
-)}
+      {/* JD Analysis Preview */}
+      {jobAnalysis && (
+        <Card sx={{ mt: 3.5 }}>
+          <CardContent>
+            <Typography variant="h5" sx={{ fontWeight: 700 }} gutterBottom>
+              AI Job Description Analysis
+            </Typography>
 
+            <Typography variant="h6" sx={{ fontWeight: 700, mt: 2.5, mb: 1 }}>
+              Required Skills
+            </Typography>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              {jobAnalysis.requiredSkills.map((skill, idx) => (
+                <span key={idx} className="skill-tag skill-tag-primary">
+                  {skill}
+                </span>
+              ))}
+            </Box>
 
+            <Typography variant="h6" sx={{ fontWeight: 700, mt: 3, mb: 1 }}>
+              Technical Skills
+            </Typography>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              {jobAnalysis.technicalSkills.map((skill, idx) => (
+                <span key={idx} className="skill-tag skill-tag-accent">
+                  {skill}
+                </span>
+              ))}
+            </Box>
+
+            <Typography variant="h6" sx={{ fontWeight: 700, mt: 3, mb: 1 }}>
+              Soft Skills
+            </Typography>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              {jobAnalysis.softSkills.map((skill, idx) => (
+                <span key={idx} className="skill-tag skill-tag-success">
+                  {skill}
+                </span>
+              ))}
+            </Box>
+
+            <Typography variant="h6" sx={{ fontWeight: 700, mt: 3, mb: 1 }}>
+              Responsibilities
+            </Typography>
+            <Box component="ul" sx={{ mt: 1, pl: 2.5, mb: 0 }}>
+              {jobAnalysis.responsibilities.map((responsibility, index) => (
+                <li key={index}>
+                  <Typography sx={{ mb: 0.7, color: "text.secondary" }}>
+                    {responsibility}
+                  </Typography>
+                </li>
+              ))}
+            </Box>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Resume ↔ Job Match */}
+      {resumeId && jobDescriptionId && (
+        <Card sx={{ mt: 3.5 }}>
+          <CardContent>
+            <Typography variant="h5" sx={{ fontWeight: 700 }} gutterBottom>
+              Resume ↔ Job Match
+            </Typography>
+
+            <Typography color="text.secondary" sx={{ mb: 3 }}>
+              Compare your resume against this job description using AI.
+            </Typography>
+
+            <Button
+              fullWidth
+              variant="contained"
+              size="large"
+              className="gradient-cta-btn"
+              startIcon={!matching && <AutoAwesomeRoundedIcon />}
+              onClick={handleMatchResumeWithJob}
+              disabled={matching}
+            >
+              {matching ? "AI Matching Resume..." : "Match Resume with Job"}
+            </Button>
+
+            {matching && (
+              <Box sx={{ mt: 3 }}>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mb: 1 }}
+                >
+                  AI is comparing your resume with the job requirements...
+                </Typography>
+
+                <LinearProgress sx={{ borderRadius: 999, height: 7 }} />
+              </Box>
+            )}
+
+            {matchResult && (
+              <Alert
+                severity="success"
+                icon={<CheckCircleIcon />}
+                sx={{ mt: 3 }}
+              >
+                Resume and job description matched successfully.
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Match Dashboard */}
+      {matchResult && (
+        <Box sx={{ mt: 3.5 }}>
+          {/* Match Score */}
+          <Card>
+            <CardContent sx={{ textAlign: "center" }}>
+              <Typography variant="h5" sx={{ fontWeight: 700 }} gutterBottom>
+                Resume Match Score
+              </Typography>
+
+              <Typography color="text.secondary" sx={{ mb: 3 }}>
+                How closely your resume matches the job requirements
+              </Typography>
+
+              <Box
+                sx={{
+                  width: 188,
+                  height: 188,
+                  borderRadius: "50%",
+                  margin: "0 auto",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: `conic-gradient(
+                    var(--primary) 0%,
+                    var(--accent) ${matchResult.matchScore}%,
+                    var(--bg-subtle) ${matchResult.matchScore}% 100%
+                  )`,
+                  boxShadow: "var(--shadow-small)",
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 150,
+                    height: 150,
+                    borderRadius: "50%",
+                    backgroundColor: "var(--bg-surface)",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Typography
+                    variant="h3"
+                    sx={{
+                      fontWeight: 800,
+                      color: "var(--primary)",
+                    }}
+                  >
+                    {matchResult.matchScore}%
+                  </Typography>
+
+                  <Typography variant="body2" color="text.secondary">
+                    Match
+                  </Typography>
+                </Box>
+              </Box>
+
+              <Typography
+                sx={{
+                  mt: 3,
+                  fontWeight: 600,
+                  maxWidth: 620,
+                  mx: "auto",
+                  lineHeight: 1.65,
+                }}
+              >
+                {matchResult.analysis.summary}
+              </Typography>
+            </CardContent>
+          </Card>
+
+          {/* Matched + Missing Skills */}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                md: "1fr 1fr",
+              },
+              gap: 3,
+              mt: 3,
+            }}
+          >
+            {/* Matched Skills */}
+            <Card>
+              <CardContent>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    mb: 1.5,
+                  }}
+                >
+                  <CheckCircleIcon sx={{ color: "var(--success)" }} />
+                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                    Matched Skills
+                  </Typography>
+                </Box>
+
+                {matchResult.matchedSkills.length > 0 ? (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 1,
+                      mt: 2,
+                    }}
+                  >
+                    {matchResult.matchedSkills.map((skill, index) => (
+                      <span key={index} className="skill-tag skill-tag-success">
+                        {skill}
+                      </span>
+                    ))}
+                  </Box>
+                ) : (
+                  <Typography color="text.secondary">
+                    No matched skills found.
+                  </Typography>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Missing Skills */}
+            <Card>
+              <CardContent>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    mb: 1.5,
+                  }}
+                >
+                  <CancelRoundedIcon sx={{ color: "var(--coral)" }} />
+                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                    Missing Skills
+                  </Typography>
+                </Box>
+
+                {matchResult.missingSkills.length > 0 ? (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 1,
+                      mt: 2,
+                    }}
+                  >
+                    {matchResult.missingSkills.map((skill, index) => (
+                      <span key={index} className="skill-tag skill-tag-error">
+                        {skill}
+                      </span>
+                    ))}
+                  </Box>
+                ) : (
+                  <Typography color="text.secondary">
+                    No missing skills! Great alignment.
+                  </Typography>
+                )}
+              </CardContent>
+            </Card>
+          </Box>
+
+          {/* Additional Skills */}
+          <Card sx={{ mt: 3 }}>
+            <CardContent>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  mb: 1,
+                }}
+              >
+                <AddCircleRoundedIcon sx={{ color: "var(--primary)" }} />
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                  Additional Skills
+                </Typography>
+              </Box>
+
+              <Typography color="text.secondary" sx={{ mb: 2 }}>
+                Relevant skills in your resume that are not explicitly required
+                by this job description.
+              </Typography>
+
+              {matchResult.additionalSkills.length > 0 ? (
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 1,
+                  }}
+                >
+                  {matchResult.additionalSkills.map((skill, index) => (
+                    <span key={index} className="skill-tag skill-tag-primary">
+                      {skill}
+                    </span>
+                  ))}
+                </Box>
+              ) : (
+                <Typography color="text.secondary">
+                  No additional skills identified.
+                </Typography>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Strengths + Gaps */}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                md: "1fr 1fr",
+              },
+              gap: 3,
+              mt: 3,
+            }}
+          >
+            {/* Strengths */}
+            <Card sx={{ borderLeft: "4px solid var(--success) !important" }}>
+              <CardContent>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    mb: 1.5,
+                  }}
+                >
+                  <FitnessCenterRoundedIcon sx={{ color: "var(--success)" }} />
+                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                    Strengths
+                  </Typography>
+                </Box>
+
+                <Box component="ul" sx={{ mt: 2, pl: 2.5, mb: 0 }}>
+                  {matchResult.analysis.strengths.map((strength, index) => (
+                    <li key={index}>
+                      <Typography sx={{ mb: 1, color: "text.secondary" }}>
+                        {strength}
+                      </Typography>
+                    </li>
+                  ))}
+                </Box>
+              </CardContent>
+            </Card>
+
+            {/* Gaps */}
+            <Card sx={{ borderLeft: "4px solid var(--amber) !important" }}>
+              <CardContent>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    mb: 1.5,
+                  }}
+                >
+                  <LightbulbRoundedIcon sx={{ color: "var(--amber)" }} />
+                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                    Areas to Improve
+                  </Typography>
+                </Box>
+
+                <Box component="ul" sx={{ mt: 2, pl: 2.5, mb: 0 }}>
+                  {matchResult.analysis.gaps.map((gap, index) => (
+                    <li key={index}>
+                      <Typography sx={{ mb: 1, color: "text.secondary" }}>
+                        {gap}
+                      </Typography>
+                    </li>
+                  ))}
+                </Box>
+              </CardContent>
+            </Card>
+          </Box>
+        </Box>
+      )}
     </Container>
   );
 };
