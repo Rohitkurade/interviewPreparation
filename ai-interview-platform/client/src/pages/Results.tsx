@@ -8,6 +8,13 @@ import {
   CircularProgress,
   Button,
 } from "@mui/material";
+import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
+import TipsAndUpdatesRoundedIcon from "@mui/icons-material/TipsAndUpdatesRounded";
+import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import CodeRoundedIcon from "@mui/icons-material/CodeRounded";
+import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
@@ -63,13 +70,18 @@ const Results = () => {
       <Container>
         <Box
           sx={{
-            minHeight: "100vh",
+            minHeight: "75vh",
             display: "flex",
+            flexDirection: "column",
             justifyContent: "center",
             alignItems: "center",
+            gap: 2,
           }}
         >
           <CircularProgress />
+          <Typography color="text.secondary">
+            Loading evaluation debrief...
+          </Typography>
         </Box>
       </Container>
     );
@@ -80,7 +92,7 @@ const Results = () => {
       <Container>
         <Box
           sx={{
-            minHeight: "100vh",
+            minHeight: "75vh",
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
@@ -104,167 +116,155 @@ const Results = () => {
   }
 
   return (
-    <Container maxWidth="md">
-      <Box sx={{ py: 5 }}>
-        <Typography
-  variant="h3"
-  gutterBottom
-  sx={{ textAlign: "center" }}
->
-  Interview Results 🎯
-</Typography>
+    <Container maxWidth="md" className="page-shell">
+      <Box>
+        <Typography className="eyebrow">Session debrief</Typography>
+        <Typography className="page-title">Your interview results</Typography>
+        <Typography className="page-subtitle" sx={{ mb: 4 }}>
+          A focused readout of what went well and where your next practice
+          session can level up.
+        </Typography>
 
-        <Typography
-  variant="h6"
-  color="text.secondary"
-  sx={{
-    mb: 4,
-    textAlign: "center",
-  }}
->
-  AI-powered interview evaluation
-</Typography>
-
-        <Card sx={{ mb: 3 }}>
-          <CardContent>
-            <Typography variant="h5" gutterBottom>
-              Overall Score
-            </Typography>
-
-            <Typography variant="h2" color="primary">
-              {evaluation.overallScore}/10
+        <Card className="score-hero">
+          <CardContent sx={{ p: "0 !important" }}>
+            <Typography component="h2">Overall score</Typography>
+            <Typography component="p">
+              Your combined signal across technical depth and communication
+              clarity.
             </Typography>
           </CardContent>
+          <span className="score-number">
+            {evaluation.overallScore}
+            <small>/10</small>
+          </span>
         </Card>
 
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              sm: "1fr 1fr",
-            },
-            gap: 3,
-            mb: 3,
-          }}
-        >
-          <Card>
+        <Box className="score-grid">
+          <Card className="score-card">
             <CardContent>
-              <Typography variant="h6">
-                Technical Score
-              </Typography>
-
-              <Typography variant="h3" color="primary">
-                {evaluation.technicalScore}/10
-              </Typography>
+              <Box className="stat-card-top">
+                <Typography className="stat-label">Technical score</Typography>
+                <span className="stat-icon-badge stat-icon-indigo">
+                  <CodeRoundedIcon fontSize="small" />
+                </span>
+              </Box>
+              <strong>{evaluation.technicalScore}/10</strong>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="score-card">
             <CardContent>
-              <Typography variant="h6">
-                Communication Score
-              </Typography>
-
-              <Typography variant="h3" color="primary">
+              <Box className="stat-card-top">
+                <Typography className="stat-label">
+                  Communication score
+                </Typography>
+                <span className="stat-icon-badge stat-icon-teal">
+                  <ForumRoundedIcon fontSize="small" />
+                </span>
+              </Box>
+              <strong style={{ color: "var(--accent)" }}>
                 {evaluation.communicationScore}/10
-              </Typography>
+              </strong>
             </CardContent>
           </Card>
         </Box>
 
-          <Card sx={{ mb: 3 }}>
-  <CardContent>
-    <Typography variant="h5" gutterBottom>
-      📊 Skill-wise Performance
-    </Typography>
+        <Card className="result-section">
+          <CardContent>
+            <Typography component="h3">Skill-wise performance</Typography>
 
-    {evaluation.skillScores.map((skill) => (
-      <Box key={skill.id} sx={{ mb: 2 }}>
+            {evaluation.skillScores.map((skill) => (
+              <Box key={skill.id} className="skill-row">
+                <div className="skill-label">
+                  <span>{skill.skill}</span>
+                  <span style={{ color: "var(--primary)" }}>
+                    {skill.score}/10
+                  </span>
+                </div>
+                <div className="skill-track">
+                  <div
+                    className="skill-fill"
+                    style={{ width: `${skill.score * 10}%` }}
+                  />
+                </div>
+              </Box>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card
+          className="result-section"
+          sx={{ borderLeft: "4px solid var(--success) !important" }}
+        >
+          <CardContent>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.2, mb: 1.5 }}>
+              <CheckCircleRoundedIcon sx={{ color: "var(--success)" }} />
+              <Typography component="h3" sx={{ m: "0 !important" }}>
+                Strengths
+              </Typography>
+            </Box>
+            <Typography>{evaluation.strengths}</Typography>
+          </CardContent>
+        </Card>
+
+        <Card
+          className="result-section"
+          sx={{ borderLeft: "4px solid var(--coral) !important" }}
+        >
+          <CardContent>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.2, mb: 1.5 }}>
+              <WarningAmberRoundedIcon sx={{ color: "var(--coral)" }} />
+              <Typography component="h3" sx={{ m: "0 !important" }}>
+                Weaknesses
+              </Typography>
+            </Box>
+            <Typography>{evaluation.weaknesses}</Typography>
+          </CardContent>
+        </Card>
+
+        <Card
+          className="result-section"
+          sx={{ borderLeft: "4px solid var(--primary) !important" }}
+        >
+          <CardContent>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.2, mb: 1.5 }}>
+              <TipsAndUpdatesRoundedIcon sx={{ color: "var(--primary)" }} />
+              <Typography component="h3" sx={{ m: "0 !important" }}>
+                Suggestions
+              </Typography>
+            </Box>
+            <Typography>{evaluation.suggestions}</Typography>
+          </CardContent>
+        </Card>
+
         <Box
           sx={{
             display: "flex",
-            justifyContent: "space-between",
-            mb: 0.5,
+            justifyContent: "center",
+            gap: 2,
+            mt: 4,
+            flexWrap: "wrap",
           }}
         >
-          <Typography>
-            {skill.skill}
-          </Typography>
+          <Button
+            variant="outlined"
+            size="large"
+            startIcon={<ArrowBackRoundedIcon />}
+            onClick={() => navigate("/dashboard")}
+          >
+            Back to Dashboard
+          </Button>
 
-          <Typography sx={{ fontWeight: "bold" }}>
-  {skill.score}/10
-</Typography>
+          <Button
+            variant="contained"
+            size="large"
+            className="gradient-cta-btn"
+            startIcon={<MenuBookRoundedIcon />}
+            onClick={() => navigate("/study-plan")}
+          >
+            View Study Plan
+          </Button>
         </Box>
-
-        <Box
-          sx={{
-            width: "100%",
-            height: 10,
-            backgroundColor: "#e0e0e0",
-            borderRadius: 5,
-            overflow: "hidden",
-          }}
-        >
-          <Box
-            sx={{
-              width: `${skill.score * 10}%`,
-              height: "100%",
-              backgroundColor: "primary.main",
-            }}
-          />
-        </Box>
-      </Box>
-    ))}
-  </CardContent>
-</Card>
-
-
-        <Card sx={{ mb: 3 }}>
-          <CardContent>
-            <Typography variant="h5" gutterBottom>
-              💪 Strengths
-            </Typography>
-
-            <Typography>
-              {evaluation.strengths}
-            </Typography>
-          </CardContent>
-        </Card>
-
-        <Card sx={{ mb: 3 }}>
-          <CardContent>
-            <Typography variant="h5" gutterBottom>
-              ⚠️ Weaknesses
-            </Typography>
-
-            <Typography>
-              {evaluation.weaknesses}
-            </Typography>
-          </CardContent>
-        </Card>
-
-        <Card sx={{ mb: 3 }}>
-          <CardContent>
-            <Typography variant="h5" gutterBottom>
-              🚀 Suggestions
-            </Typography>
-
-            <Typography>
-              {evaluation.suggestions}
-            </Typography>
-          </CardContent>
-        </Card>
-
-        <Box sx={{ textAlign: "center" }}>
-  <Button
-    variant="contained"
-    size="large"
-    onClick={() => navigate("/dashboard")}
-  >
-    Back to Dashboard
-  </Button>
-</Box>
       </Box>
     </Container>
   );
