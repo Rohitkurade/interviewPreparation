@@ -62,7 +62,7 @@ const Register = () => {
             <span className="brand-icon">
               <AutoAwesomeRoundedIcon sx={{ fontSize: 18 }} />
             </span>
-            <span>Prepwise</span>
+            <span>Intervexa</span>
           </div>
 
           <div>
@@ -98,7 +98,7 @@ const Register = () => {
           <Typography component="h2">Create account</Typography>
 
           <Typography component="p">
-            Join Prepwise and start your interview practice.
+            Join Intervexa and start your interview practice.
           </Typography>
 
           <Box component="form" onSubmit={handleRegister}>

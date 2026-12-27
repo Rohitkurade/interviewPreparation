@@ -163,7 +163,7 @@ const Dashboard = () => {
         {/* Hero Banner */}
         <Box className="hero-banner">
           <Box sx={{ position: "relative", zIndex: 1 }}>
-            <Typography className="eyebrow">Your practice workspace</Typography>
+            <Typography className="eyebrow">Intervexa practice workspace</Typography>
             <Typography className="page-title">
               Welcome back, {user?.name || "Candidate"}
             </Typography>

@@ -64,7 +64,7 @@ ${JSON.stringify(interviewData, null, 2)}
 Evaluate the candidate based on:
 
 1. Technical knowledge
-2. Correctness of answers
+2. Correctness of answers (for multiple-choice / MCQ questions with options A-D, verify whether the selected option is correct)
 3. Understanding of concepts
 4. Communication quality
 5. Practical understanding

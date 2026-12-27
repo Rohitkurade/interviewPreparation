@@ -17,7 +17,7 @@ import SaveRoundedIcon from "@mui/icons-material/SaveRounded";
 import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import MicRoundedIcon from "@mui/icons-material/MicRounded";
 import StopRoundedIcon from "@mui/icons-material/StopRounded";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
@@ -57,10 +57,63 @@ interface Question {
   } | null;
 }
 
+interface McqOption {
+  label: string;
+  text: string;
+}
+
+const INTERVIEW_TYPE_LABELS: Record<string, string> = {
+  MCQ: "MCQ Based",
+  TECHNICAL: "Technical Interview",
+  HR: "HR Interview",
+};
+
+const parseMcqQuestion = (
+  rawText: string
+): { stem: string; options: McqOption[] | null } => {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (lines.length < 5) {
+    return { stem: rawText, options: null };
+  }
+
+  const lastFour = lines.slice(-4);
+  const expectedLabels = ["A", "B", "C", "D"];
+  const parsedOptions: McqOption[] = [];
+
+  for (let i = 0; i < 4; i++) {
+    const match = lastFour[i].match(
+      new RegExp(`^\\(?${expectedLabels[i]}\\)?[).:\\-]\\s*(.+)$`, "i")
+    );
+    if (!match) {
+      return { stem: rawText, options: null };
+    }
+    parsedOptions.push({
+      label: expectedLabels[i],
+      text: match[1].trim(),
+    });
+  }
+
+  return {
+    stem: lines.slice(0, -4).join("\n"),
+    options: parsedOptions,
+  };
+};
+
 const Interview = () => {
   const { id } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const { token } = useAuth();
+
+  const routeState = location.state as { interviewType?: string } | null;
+  const interviewType =
+    routeState?.interviewType ||
+    (id ? localStorage.getItem(`interview_type_${id}`) : null) ||
+    "TECHNICAL";
 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
@@ -117,7 +170,7 @@ const Interview = () => {
 
       const response = await api.post(
         `/interviews/${id}/generate-questions`,
-        {},
+        { interviewType },
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -250,14 +303,17 @@ const Interview = () => {
     recognitionRef.current?.stop();
   };
 
-  const saveAnswer = async (questionId: number) => {
+  const saveAnswer = async (questionId: number, responseOverride?: string) => {
     try {
       setSavingQuestion(questionId);
 
       await api.post(
         `/interviews/questions/${questionId}/answer`,
         {
-          response: answers[questionId] || "",
+          response:
+            responseOverride !== undefined
+              ? responseOverride
+              : answers[questionId] || "",
         },
         {
           headers: {
@@ -277,6 +333,11 @@ const Interview = () => {
     } finally {
       setSavingQuestion(null);
     }
+  };
+
+  const handleSelectMcqOption = (questionId: number, optionValue: string) => {
+    handleAnswerChange(questionId, optionValue);
+    void saveAnswer(questionId, optionValue);
   };
 
   const handleSubmitInterview = async () => {
@@ -311,11 +372,35 @@ const Interview = () => {
 
   return (
     <Container maxWidth="md" className="page-shell interview-shell">
-      <Typography className="eyebrow">Live practice session</Typography>
-      <Typography className="page-title">Think out loud.</Typography>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 1.5,
+          flexWrap: "wrap",
+          mb: 1,
+        }}
+      >
+        <Typography className="eyebrow" sx={{ mb: "0 !important" }}>
+          Live practice session
+        </Typography>
+        <Chip
+          size="small"
+          label={INTERVIEW_TYPE_LABELS[interviewType] || "Technical Interview"}
+          sx={{
+            backgroundColor: "var(--primary-soft)",
+            color: "var(--primary)",
+            fontWeight: 700,
+          }}
+        />
+      </Box>
+      <Typography className="page-title">
+        {interviewType === "MCQ" ? "Choose the best answer." : "Think out loud."}
+      </Typography>
       <Typography className="page-subtitle" sx={{ mb: 4 }}>
-        Answer each question as if you were in the room. Save each response when
-        it feels ready.
+        {interviewType === "MCQ"
+          ? "Select one of the four options for each question. Your choice saves automatically."
+          : "Answer each question as if you were in the room. Save each response when it feels ready."}
       </Typography>
 
       {error && (
@@ -388,6 +473,9 @@ const Interview = () => {
           <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
             {questions.map((question) => {
               const hasAnswer = (answers[question.id] || "").trim().length > 0;
+              const { stem, options } = parseMcqQuestion(question.question);
+              const selectedValue = answers[question.id] || "";
+
               return (
                 <Card key={question.id} className="question-card">
                   <CardContent>
@@ -416,7 +504,7 @@ const Interview = () => {
                       {hasAnswer && (
                         <Chip
                           size="small"
-                          label="Drafted"
+                          label={options ? "Selected" : "Drafted"}
                           sx={{
                             backgroundColor: "var(--accent-soft)",
                             color: "var(--accent)",
@@ -431,93 +519,156 @@ const Interview = () => {
                         fontSize: "1.03rem",
                         lineHeight: 1.65,
                         color: "var(--ink)",
+                        whiteSpace: "pre-line",
                       }}
                     >
-                      {question.question}
+                      {stem}
                     </Typography>
 
-                    <TextField
-                      fullWidth
-                      multiline
-                      minRows={5}
-                      label="Your Answer"
-                      placeholder="Structure your thoughts clearly (context, approach, trade-offs, outcome)..."
-                      value={answers[question.id] || ""}
-                      disabled={listeningQuestionId === question.id}
-                      onChange={(e) =>
-                        handleAnswerChange(question.id, e.target.value)
-                      }
-                    />
+                    {options ? (
+                      <>
+                        <Box className="mcq-options-grid">
+                          {options.map((opt) => {
+                            const optionValue = `${opt.label}) ${opt.text}`;
+                            const isSelected =
+                              selectedValue === optionValue ||
+                              selectedValue.startsWith(`${opt.label})`);
 
-                    <Box sx={{ mt: 1.5 }}>
-                      <Button
-                        variant={
-                          listeningQuestionId === question.id
-                            ? "contained"
-                            : "outlined"
-                        }
-                        color={
-                          listeningQuestionId === question.id
-                            ? "error"
-                            : "primary"
-                        }
-                        startIcon={
-                          listeningQuestionId === question.id ? (
-                            <StopRoundedIcon />
-                          ) : (
-                            <MicRoundedIcon />
-                          )
-                        }
-                        disabled={
-                          !speechRecognition ||
-                          (listeningQuestionId !== null &&
-                            listeningQuestionId !== question.id)
-                        }
-                        onClick={() =>
-                          listeningQuestionId === question.id
-                            ? stopVoiceAnswer()
-                            : startVoiceAnswer(question.id)
-                        }
-                      >
-                        {listeningQuestionId === question.id
-                          ? "Stop recording"
-                          : "Answer with voice"}
-                      </Button>
-                      <Typography
-                        role={speechError ? "alert" : "status"}
-                        aria-live="polite"
-                        color={speechError ? "error" : "text.secondary"}
-                        variant="body2"
-                        sx={{ mt: 1 }}
-                      >
-                        {speechError ||
-                          (listeningQuestionId === question.id
-                            ? "Listening... Your speech is being transcribed above."
-                            : !speechRecognition
-                              ? "Voice input requires a supported browser such as Chrome or Edge."
-                              : "Allow microphone access when prompted. You can edit the transcription before saving.")}
-                      </Typography>
-                    </Box>
+                            return (
+                              <button
+                                key={opt.label}
+                                type="button"
+                                className={`mcq-option-btn ${
+                                  isSelected ? "selected" : ""
+                                }`}
+                                disabled={savingQuestion === question.id}
+                                onClick={() =>
+                                  handleSelectMcqOption(question.id, optionValue)
+                                }
+                              >
+                                <span className="mcq-option-badge">
+                                  {opt.label}
+                                </span>
+                                <span className="mcq-option-text">
+                                  {opt.text}
+                                </span>
+                                {isSelected && (
+                                  <CheckCircleRoundedIcon
+                                    sx={{
+                                      color: "var(--primary)",
+                                      fontSize: 20,
+                                    }}
+                                  />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </Box>
 
-                    <Box className="answer-actions">
-                      <Button
-                        variant="outlined"
-                        startIcon={<SaveRoundedIcon fontSize="small" />}
-                        disabled={savingQuestion === question.id}
-                        onClick={() => saveAnswer(question.id)}
-                      >
-                        {savingQuestion === question.id
-                          ? "Saving..."
-                          : "Save answer"}
-                      </Button>
+                        <Box className="answer-actions">
+                          {savingQuestion === question.id && (
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                            >
+                              Saving selection...
+                            </Typography>
+                          )}
 
-                      {savedQuestion === question.id && (
-                        <Typography className="saved-message">
-                          <CheckCircleRoundedIcon fontSize="small" />
-                          Answer saved
-                        </Typography>
-                      )}
-                    </Box>
+                          {savedQuestion === question.id && (
+                            <Typography className="saved-message">
+                              <CheckCircleRoundedIcon fontSize="small" />
+                              Answer saved
+                            </Typography>
+                          )}
+                        </Box>
+                      </>
+                    ) : (
+                      <>
+                        <TextField
+                          fullWidth
+                          multiline
+                          minRows={5}
+                          label="Your Answer"
+                          placeholder="Structure your thoughts clearly (context, approach, trade-offs, outcome)..."
+                          value={answers[question.id] || ""}
+                          disabled={listeningQuestionId === question.id}
+                          onChange={(e) =>
+                            handleAnswerChange(question.id, e.target.value)
+                          }
+                        />
+
+                        <Box sx={{ mt: 1.5 }}>
+                          <Button
+                            variant={
+                              listeningQuestionId === question.id
+                                ? "contained"
+                                : "outlined"
+                            }
+                            color={
+                              listeningQuestionId === question.id
+                                ? "error"
+                                : "primary"
+                            }
+                            startIcon={
+                              listeningQuestionId === question.id ? (
+                                <StopRoundedIcon />
+                              ) : (
+                                <MicRoundedIcon />
+                              )
+                            }
+                            disabled={
+                              !speechRecognition ||
+                              (listeningQuestionId !== null &&
+                                listeningQuestionId !== question.id)
+                            }
+                            onClick={() =>
+                              listeningQuestionId === question.id
+                                ? stopVoiceAnswer()
+                                : startVoiceAnswer(question.id)
+                            }
+                          >
+                            {listeningQuestionId === question.id
+                              ? "Stop recording"
+                              : "Answer with voice"}
+                          </Button>
+                          <Typography
+                            role={speechError ? "alert" : "status"}
+                            aria-live="polite"
+                            color={speechError ? "error" : "text.secondary"}
+                            variant="body2"
+                            sx={{ mt: 1 }}
+                          >
+                            {speechError ||
+                              (listeningQuestionId === question.id
+                                ? "Listening... Your speech is being transcribed above."
+                                : !speechRecognition
+                                  ? "Voice input requires a supported browser such as Chrome or Edge."
+                                  : "Allow microphone access when prompted. You can edit the transcription before saving.")}
+                          </Typography>
+                        </Box>
+
+                        <Box className="answer-actions">
+                          <Button
+                            variant="outlined"
+                            startIcon={<SaveRoundedIcon fontSize="small" />}
+                            disabled={savingQuestion === question.id}
+                            onClick={() => saveAnswer(question.id)}
+                          >
+                            {savingQuestion === question.id
+                              ? "Saving..."
+                              : "Save answer"}
+                          </Button>
+
+                          {savedQuestion === question.id && (
+                            <Typography className="saved-message">
+                              <CheckCircleRoundedIcon fontSize="small" />
+                              Answer saved
+                            </Typography>
+                          )}
+                        </Box>
+                      </>
+                    )}
                   </CardContent>
                 </Card>
               );

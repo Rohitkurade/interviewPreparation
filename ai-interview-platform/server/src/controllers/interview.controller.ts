@@ -5,7 +5,10 @@ import {
   getInterviewById,
   getUserInterviews,
 } from "../services/interview.service.js";
-import { generateInterviewQuestions } from "../services/ai.service.js";
+import {
+  generateInterviewQuestions,
+  type InterviewType,
+} from "../services/ai.service.js";
 import { prisma } from "../lib/prisma.js";
 
 
@@ -170,6 +173,12 @@ export const generateQuestionsController = async (
       });
     }
 
+    const rawType = req.body?.interviewType;
+    const interviewType: InterviewType =
+      rawType === "MCQ" || rawType === "HR" || rawType === "TECHNICAL"
+        ? rawType
+        : "TECHNICAL";
+
     const aiResponse = await generateInterviewQuestions(
   interview.role,
   interview.level,
@@ -186,7 +195,8 @@ export const generateQuestionsController = async (
           analysis: interview.matchResult.analysis,
         },
       }
-    : undefined
+    : undefined,
+  interviewType
 );
 
     let parsedResponse;
@@ -207,6 +217,54 @@ if (!Array.isArray(questions)) {
   });
 }
 
+    const optionLabels = ["A", "B", "C", "D"];
+
+    const formattedQuestions: string[] = [];
+
+    for (const item of questions) {
+      const baseQuestion =
+        typeof item?.question === "string" ? item.question.trim() : "";
+
+      if (!baseQuestion) {
+        return res.status(500).json({
+          message: "AI returned an empty question",
+        });
+      }
+
+      if (interviewType === "MCQ") {
+        let rawOptions: unknown[] = [];
+
+        if (Array.isArray(item.options)) {
+          rawOptions = item.options;
+        } else if (item.options && typeof item.options === "object") {
+          rawOptions = Object.values(item.options);
+        }
+
+        const cleanedOptions = rawOptions
+          .slice(0, 4)
+          .map((opt) =>
+            String(opt ?? "")
+              .replace(/^[A-Da-d][).:\-]\s*/, "")
+              .trim()
+          )
+          .filter(Boolean);
+
+        if (cleanedOptions.length !== 4) {
+          return res.status(500).json({
+            message: "AI failed to generate 4 options for an MCQ question",
+          });
+        }
+
+        const optionsBlock = cleanedOptions
+          .map((opt, idx) => `${optionLabels[idx]}) ${opt}`)
+          .join("\n");
+
+        formattedQuestions.push(`${baseQuestion}\n${optionsBlock}`);
+      } else {
+        formattedQuestions.push(baseQuestion);
+      }
+    }
+
     await prisma.question.deleteMany({
       where: {
         interviewId,
@@ -214,8 +272,8 @@ if (!Array.isArray(questions)) {
     });
 
     const createdQuestions = await prisma.question.createManyAndReturn({
-      data: questions.map((item, index) => ({
-        question: item.question,
+      data: formattedQuestions.map((questionText, index) => ({
+        question: questionText,
         order: index + 1,
         interviewId,
       })),
