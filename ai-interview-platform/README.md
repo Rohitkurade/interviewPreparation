@@ -8,6 +8,14 @@ An AI-powered interview practice platform with a React frontend, Express API, Po
 - `server/` - Express, TypeScript, Prisma, and PostgreSQL backend
 - `postman/` - API collections and supporting Postman files
 
+## Voice Answers
+
+Interview questions are shown as text. Candidates can select **Answer with voice**
+to dictate an answer, which the browser transcribes into the editable answer
+field. Voice input uses the Web Speech API and requires a supported browser
+(such as Chrome or Edge) and microphone permission. Typed answers remain
+available in browsers that do not support speech recognition.
+
 ## Prerequisites
 
 - Node.js 20 or newer

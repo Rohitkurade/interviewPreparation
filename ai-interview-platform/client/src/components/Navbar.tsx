@@ -73,7 +73,7 @@ const Navbar = ({ darkMode, onToggleTheme }: NavbarProps) => {
           <span className="brand-icon">
             <AutoAwesomeRoundedIcon sx={{ fontSize: 19 }} />
           </span>
-          <span>Prepwise</span>
+          <span>Intervexa</span>
         </button>
 
         <nav className="nav-links" aria-label="Primary navigation">

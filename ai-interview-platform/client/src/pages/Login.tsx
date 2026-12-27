@@ -62,7 +62,7 @@ const Login = () => {
             <span className="brand-icon">
               <AutoAwesomeRoundedIcon sx={{ fontSize: 18 }} />
             </span>
-            <span>Prepwise</span>
+            <span>Intervexa</span>
           </div>
 
           <div>
@@ -95,7 +95,7 @@ const Login = () => {
         <div className="login-form">
           <Typography component="h2">Welcome back</Typography>
           <Typography component="p">
-            Sign in to continue your interview practice.
+            Sign in to Intervexa to continue your interview practice.
           </Typography>
 
           <Box component="form" onSubmit={handleLogin}>

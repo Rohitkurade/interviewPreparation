@@ -922,6 +922,66 @@ h6 {
   margin-top: 16px;
 }
 
+.mcq-options-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.mcq-option-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  color: var(--ink);
+  text-align: left;
+  transition: all 0.18s ease;
+}
+
+.mcq-option-btn:hover {
+  border-color: var(--primary);
+  background: var(--bg-surface);
+  transform: translateY(-1px);
+}
+
+.mcq-option-btn.selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.mcq-option-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.mcq-option-btn.selected .mcq-option-badge {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.mcq-option-text {
+  flex: 1;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
 .saved-message {
   display: inline-flex;
   align-items: center;

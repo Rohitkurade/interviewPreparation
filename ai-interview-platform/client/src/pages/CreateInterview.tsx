@@ -3,6 +3,10 @@ import {
   Container,
   Typography,
   Box,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
   Button,
   Chip,
 } from "@mui/material";
@@ -13,31 +17,11 @@ import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
-const ROLE_OPTIONS = [
-  { value: "FRONTEND", label: "Frontend", sub: "React, UI & Web" },
-  { value: "BACKEND", label: "Backend", sub: "APIs & Databases" },
-  { value: "FULLSTACK", label: "Full Stack", sub: "End-to-End Systems" },
-  { value: "JAVA", label: "Java", sub: "JVM & Spring" },
-  { value: "CPP", label: "C++", sub: "Systems & DSA" },
-];
-
-const LEVEL_OPTIONS = [
-  { value: "INTERN", label: "Intern", sub: "Foundational concepts" },
-  { value: "FRESHER", label: "Fresher", sub: "Entry-level readiness" },
-  { value: "JUNIOR", label: "Junior", sub: "1–3 yrs experience" },
-];
-
-const QUESTION_COUNTS = [
-  { value: 5, label: "5 Questions", sub: "~10 min quick sprint" },
-  { value: 10, label: "10 Questions", sub: "~20 min standard" },
-  { value: 15, label: "15 Questions", sub: "~30 min deep dive" },
-  { value: 20, label: "20 Questions", sub: "~40 min full mock" },
-];
-
 const CreateInterview = () => {
   const [role, setRole] = useState("FRONTEND");
   const [level, setLevel] = useState("INTERN");
   const [totalQuestions, setTotalQuestions] = useState(5);
+  const [interviewType, setInterviewType] = useState("TECHNICAL");
 
   const [loading, setLoading] = useState(false);
 
@@ -88,8 +72,11 @@ const CreateInterview = () => {
       );
 
       const interviewId = response.data.interview.id;
+      localStorage.setItem(`interview_type_${interviewId}`, interviewType);
 
-      navigate(`/interview/${interviewId}`);
+      navigate(`/interview/${interviewId}`, {
+        state: { interviewType },
+      });
     } catch (error) {
       console.error(error);
       alert("Failed to create interview.");
@@ -104,8 +91,8 @@ const CreateInterview = () => {
         <Typography className="eyebrow">Set your challenge</Typography>
         <Typography className="page-title">Create a new interview</Typography>
         <Typography className="page-subtitle">
-          Choose your target role, experience level, and session length—we&apos;ll
-          prepare tailored AI questions for you.
+          Choose your target role, experience level, session length, and
+          interview type—we&apos;ll prepare tailored AI questions for you.
         </Typography>
 
         {matchResultId && (
@@ -123,66 +110,68 @@ const CreateInterview = () => {
         )}
 
         <Box className="surface surface-pad form-card form-stack">
-          <Box>
-            <Typography className="selector-group-label">Target Role</Typography>
-            <Box className="option-grid">
-              {ROLE_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`option-pill-card ${
-                    role === option.value ? "selected" : ""
-                  }`}
-                  onClick={() => setRole(option.value)}
-                >
-                  <span className="option-pill-title">{option.label}</span>
-                  <span className="option-pill-sub">{option.sub}</span>
-                </button>
-              ))}
-            </Box>
-          </Box>
+          <FormControl fullWidth>
+            <InputLabel id="target-role-label">Target Role</InputLabel>
+            <Select
+              labelId="target-role-label"
+              value={role}
+              label="Target Role"
+              onChange={(e) => setRole(e.target.value)}
+            >
+              <MenuItem value="FRONTEND">Frontend Developer</MenuItem>
+              <MenuItem value="BACKEND">Backend Developer</MenuItem>
+              <MenuItem value="FULLSTACK">Full Stack Developer</MenuItem>
+              <MenuItem value="JAVA">Java Developer</MenuItem>
+              <MenuItem value="CPP">C++ Developer</MenuItem>
+            </Select>
+          </FormControl>
 
-          <Box>
-            <Typography className="selector-group-label">
+          <FormControl fullWidth>
+            <InputLabel id="experience-level-label">
               Experience Level
-            </Typography>
-            <Box className="option-grid">
-              {LEVEL_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`option-pill-card ${
-                    level === option.value ? "selected" : ""
-                  }`}
-                  onClick={() => setLevel(option.value)}
-                >
-                  <span className="option-pill-title">{option.label}</span>
-                  <span className="option-pill-sub">{option.sub}</span>
-                </button>
-              ))}
-            </Box>
-          </Box>
+            </InputLabel>
+            <Select
+              labelId="experience-level-label"
+              value={level}
+              label="Experience Level"
+              onChange={(e) => setLevel(e.target.value)}
+            >
+              <MenuItem value="INTERN">Intern</MenuItem>
+              <MenuItem value="FRESHER">Fresher</MenuItem>
+              <MenuItem value="JUNIOR">Junior</MenuItem>
+            </Select>
+          </FormControl>
 
-          <Box>
-            <Typography className="selector-group-label">
-              Session Length
-            </Typography>
-            <Box className="option-grid">
-              {QUESTION_COUNTS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`option-pill-card ${
-                    totalQuestions === option.value ? "selected" : ""
-                  }`}
-                  onClick={() => setTotalQuestions(option.value)}
-                >
-                  <span className="option-pill-title">{option.label}</span>
-                  <span className="option-pill-sub">{option.sub}</span>
-                </button>
-              ))}
-            </Box>
-          </Box>
+          <FormControl fullWidth>
+            <InputLabel id="session-length-label">Session Length</InputLabel>
+            <Select
+              labelId="session-length-label"
+              value={totalQuestions}
+              label="Session Length"
+              onChange={(e) => setTotalQuestions(Number(e.target.value))}
+            >
+              <MenuItem value={5}>5 Questions</MenuItem>
+              <MenuItem value={10}>10 Questions</MenuItem>
+              <MenuItem value={15}>15 Questions</MenuItem>
+              <MenuItem value={20}>20 Questions</MenuItem>
+            </Select>
+          </FormControl>
+
+          <FormControl fullWidth>
+            <InputLabel id="interview-type-label">
+              Type of Interview
+            </InputLabel>
+            <Select
+              labelId="interview-type-label"
+              value={interviewType}
+              label="Type of Interview"
+              onChange={(e) => setInterviewType(e.target.value)}
+            >
+              <MenuItem value="MCQ">MCQ Based</MenuItem>
+              <MenuItem value="TECHNICAL">Technical Interview</MenuItem>
+              <MenuItem value="HR">HR Interview</MenuItem>
+            </Select>
+          </FormControl>
 
           <Box className="form-actions">
             <Button
