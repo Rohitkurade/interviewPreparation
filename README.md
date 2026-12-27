@@ -1,6 +1,6 @@
-# AI Interview Platform
+# Intervexa
 
-An AI-powered interview practice platform with a React frontend, Express API, PostgreSQL database, Prisma ORM, and Groq-powered question generation and evaluation.
+Intervexa is an AI-powered interview practice platform with a React frontend, Express API, PostgreSQL database, Prisma ORM, and Groq-powered question generation and evaluation (supporting Technical, HR, and 4-option MCQ interviews, resume-to-job matching, and personalized study plans).
 
 The application source is in [`ai-interview-platform/`](ai-interview-platform/).
 
